@@ -25,9 +25,14 @@ const (
 type generationMode uint8
 
 const (
-	replyGeneration generationMode = iota + 1
+	textReplyGeneration generationMode = iota + 1
+	replyGeneration
 	tagGeneration
 )
+
+func isDialogueGeneration(mode generationMode) bool {
+	return mode == textReplyGeneration || mode == replyGeneration
+}
 
 type GenerationResult struct {
 	Message  string
@@ -263,13 +268,21 @@ func (g *Generator) GetMessageTextWithHistory(
 	aiChance float32,
 	forceAI bool,
 ) GenerationResult {
-	return g.GetMessageTextWithHistoryAndSteering(ctx, history, aiChance, forceAI, "")
+	return g.getMessageTextWithHistory(
+		ctx,
+		history,
+		aiChance,
+		forceAI,
+		"",
+		textReplyGeneration,
+		TagTarget{},
+	)
 }
 
-// GetMessageTextWithHistoryAndSteering works like GetMessageTextWithHistory but
+// GetMessageTextWithHistoryAndSteering keeps the legacy dialogue format and
 // appends an extra, call-scoped directive (`steering`) to the system prompt of
 // this single AI call. Used by the photo handler to break the repeated photo
-// template; empty steering reproduces the plain behaviour.
+// template; empty steering leaves the base system prompt unchanged.
 func (g *Generator) GetMessageTextWithHistoryAndSteering(
 	ctx context.Context,
 	history []chathistory.Entry,
@@ -372,7 +385,7 @@ func (g *Generator) generateAiWithHistory(
 			return "", errGenerationUnavailable
 		}
 
-		if mode == replyGeneration {
+		if isDialogueGeneration(mode) {
 			trigger := history[triggerIdx]
 			meaningful := g.meaningfullFilter.IsMeaningfulPhrase(meaningfulEntryText(trigger))
 			decisionSpan.SetAttributes(attribute.Bool("meaningful", meaningful))
@@ -396,6 +409,10 @@ func (g *Generator) generateAiWithHistory(
 	g.mu.RLock()
 	system := g.systemPrompt
 	g.mu.RUnlock()
+
+	if mode == textReplyGeneration {
+		system = system + "\n\n" + textReplyPromptRules
+	}
 
 	if steering != "" {
 		system = system + "\n\n" + steering
