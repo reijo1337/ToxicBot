@@ -16,6 +16,8 @@ import (
 	"go.uber.org/mock/gomock"
 )
 
+const testAIResponse = "ответ"
+
 // spec: GEN-015
 func TestGenerator_WithHistory_SendsChatCompletionsShape(t *testing.T) {
 	t.Parallel()
@@ -34,7 +36,7 @@ func TestGenerator_WithHistory_SendsChatCompletionsShape(t *testing.T) {
 		DoAndReturn(func(_ context.Context, msgs ...LLMMessage) (string, error) {
 			captured = msgs
 
-			return "ответ", nil
+			return testAIResponse, nil
 		})
 
 	g := &Generator{
@@ -71,7 +73,7 @@ func TestGenerator_WithHistory_SendsChatCompletionsShape(t *testing.T) {
 	res := g.GetMessageTextWithHistory(context.Background(), history, 1.0, false)
 
 	assert.Equal(t, AiGenerationStrategy, res.Strategy)
-	assert.Equal(t, "ответ", res.Message)
+	assert.Equal(t, testAIResponse, res.Message)
 	require.Len(t, captured, 4)
 	assert.Equal(t, RoleSystem, captured[0].Role)
 	assert.Equal(t, RoleUser, captured[1].Role)
@@ -83,7 +85,7 @@ func TestGenerator_WithHistory_SendsChatCompletionsShape(t *testing.T) {
 	assert.Equal(t, "@alice", captured[3].Name)
 	assert.Equal(
 		t,
-		`<msg id="3" from="@alice" time="2026-04-24T14:00" reply_to="бот" now="true">йо</msg>`,
+		`<msg id="3" from="@alice" sender_id="0" time="2026-04-24T14:00" reply_to_id="2" reply_to_known="true" reply_to_sender_id="0" reply_to="бот" now="true">йо</msg>`,
 		captured[3].Content,
 	)
 }
@@ -478,7 +480,7 @@ func newCapturingGenerator(t *testing.T, captured *[]LLMMessage) *Generator {
 		Chat(gomock.Any(), gomock.Any(), gomock.Any()).
 		DoAndReturn(func(_ context.Context, msgs ...LLMMessage) (string, error) {
 			*captured = msgs
-			return "ответ", nil
+			return testAIResponse, nil
 		})
 	return &Generator{ai: aiMock, systemPrompt: "SYS"}
 }
@@ -518,7 +520,13 @@ func TestGenerator_WithHistory_EmptySteering_SystemUnchanged(t *testing.T) {
 	var captured []LLMMessage
 	g := newCapturingGenerator(t, &captured)
 
-	g.GetMessageTextWithHistory(context.Background(), steeringTestHistory(), 1.0, true)
+	g.GetMessageTextWithHistoryAndSteering(
+		context.Background(),
+		steeringTestHistory(),
+		1.0,
+		true,
+		"",
+	)
 
 	require.NotEmpty(t, captured)
 	assert.Equal(t, "SYS", captured[0].Content, "при пустом steering системный промпт не меняется")

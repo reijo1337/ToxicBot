@@ -20,7 +20,7 @@ func TestGenerator_WithHistory_EmitsDecisionAndSanitizeSpans(t *testing.T) {
 
 	ctrl := gomock.NewController(t)
 	aiMock := NewMockai(ctrl)
-	aiMock.EXPECT().Chat(gomock.Any(), gomock.Any(), gomock.Any()).Return("ответ", nil)
+	aiMock.EXPECT().Chat(gomock.Any(), gomock.Any(), gomock.Any()).Return(testAIResponse, nil)
 
 	g := &Generator{ai: aiMock, systemPrompt: "SYS"}
 	history := []chathistory.Entry{{ID: 1, Author: "@a", Text: "нечто"}}
