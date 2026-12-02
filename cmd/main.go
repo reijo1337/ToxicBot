@@ -9,8 +9,6 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/jmoiron/sqlx"
-	_ "github.com/mattn/go-sqlite3"
 	"github.com/reijo1337/ToxicBot/internal/config"
 	"github.com/reijo1337/ToxicBot/internal/features/chathistory"
 	"github.com/reijo1337/ToxicBot/internal/features/chatsettings"
@@ -40,6 +38,7 @@ import (
 	"github.com/reijo1337/ToxicBot/internal/infrastructure/telegram"
 	"github.com/reijo1337/ToxicBot/pkg/logger"
 	"github.com/reijo1337/ToxicBot/pkg/migrator"
+	"github.com/reijo1337/ToxicBot/pkg/sqlite"
 	"github.com/reijo1337/ToxicBot/pkg/tracing"
 	"gopkg.in/telebot.v3"
 )
@@ -93,7 +92,7 @@ func main() {
 		logger.Fatal(logger.WithError(ctx, err), "failed to migrate db")
 	}
 
-	dbpool, err := sqlx.Open("sqlite3", cfg.SqliteFilePath)
+	dbpool, err := sqlite.Open(cfg.SqliteFilePath)
 	if err != nil {
 		logger.Fatal(
 			logger.WithError(ctx, err),

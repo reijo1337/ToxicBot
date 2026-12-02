@@ -5,13 +5,11 @@ package extract
 import (
 	"bytes"
 	"context"
-	"database/sql"
 	"encoding/gob"
 	"fmt"
 
-	// Драйвер sqlite3 регистрируется побочным эффектом импорта, как в cmd/main.go.
-	_ "github.com/mattn/go-sqlite3"
 	"github.com/reijo1337/ToxicBot/internal/features/chathistory"
+	"github.com/reijo1337/ToxicBot/pkg/sqlite"
 	"github.com/reijo1337/ToxicBot/tools/promptlab/internal/cases"
 )
 
@@ -24,7 +22,7 @@ type Options struct {
 
 func Run(ctx context.Context, dbPath string, opts Options) ([]cases.Case, error) {
 	dsn := fmt.Sprintf("file:%s?mode=ro", dbPath)
-	db, err := sql.Open("sqlite3", dsn)
+	db, err := sqlite.Open(dsn)
 	if err != nil {
 		return nil, fmt.Errorf("открыть %s: %w", dbPath, err)
 	}

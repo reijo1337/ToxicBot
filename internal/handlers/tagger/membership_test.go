@@ -11,13 +11,12 @@ import (
 	"time"
 
 	"github.com/golang-migrate/migrate/v4"
-	_ "github.com/golang-migrate/migrate/v4/database/sqlite3"
+	_ "github.com/golang-migrate/migrate/v4/database/sqlite"
 	_ "github.com/golang-migrate/migrate/v4/source/file"
-	"github.com/jmoiron/sqlx"
-	_ "github.com/mattn/go-sqlite3"
 	"github.com/reijo1337/ToxicBot/internal/domain/chat"
 	"github.com/reijo1337/ToxicBot/internal/features/chathistory"
 	"github.com/reijo1337/ToxicBot/internal/infrastructure/storage/db"
+	"github.com/reijo1337/ToxicBot/pkg/sqlite"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"gopkg.in/telebot.v3"
@@ -30,7 +29,7 @@ func applySchema(t *testing.T, path string) {
 	t.Helper()
 	dir, err := filepath.Abs("../../../db/migrations")
 	require.NoError(t, err)
-	m, err := migrate.New("file://"+dir, "sqlite3://"+path)
+	m, err := migrate.New("file://"+dir, "sqlite://"+sqlite.DSN(path))
 	require.NoError(t, err)
 	require.NoError(t, m.Up())
 	srcErr, dbErr := m.Close()
@@ -40,7 +39,7 @@ func applySchema(t *testing.T, path string) {
 
 func openSQLite(t *testing.T, path string) (*db.TaggerUsersStorage, func()) {
 	t.Helper()
-	conn, err := sqlx.Open("sqlite3", path)
+	conn, err := sqlite.Open(path)
 	require.NoError(t, err)
 	closeDB := func() { require.NoError(t, conn.Close()) }
 	return db.NewTaggerUsersStorage(db.NewConnGetter(conn)), closeDB

@@ -5,8 +5,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/jmoiron/sqlx"
 	"github.com/reijo1337/ToxicBot/internal/domain/chat"
+	"github.com/reijo1337/ToxicBot/pkg/sqlite"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -21,14 +21,14 @@ func TestChatSettingsStorage_TaggerEnabledPersists(t *testing.T) {
 	off := false
 	count := 7
 
-	conn, err := sqlx.Open("sqlite3", path)
+	conn, err := sqlite.Open(path)
 	require.NoError(t, err)
 	s := NewChatSettingsStorage(NewConnGetter(conn))
 	require.NoError(t, s.Upsert(ctx, 1, chat.ChatSettings{TaggerEnabled: &off}))
 	require.NoError(t, s.Upsert(ctx, 1, chat.ChatSettings{ThresholdCount: &count}))
 	require.NoError(t, conn.Close())
 
-	conn, err = sqlx.Open("sqlite3", path)
+	conn, err = sqlite.Open(path)
 	require.NoError(t, err)
 	s = NewChatSettingsStorage(NewConnGetter(conn))
 	got, err := s.Get(ctx, 1)
@@ -44,7 +44,7 @@ func TestChatSettingsStorage_TaggerEnabledPersists(t *testing.T) {
 	require.NoError(t, conn.Close())
 
 	require.NoError(t, m.Migrate(5), "down 000006 удаляет колонку")
-	conn, err = sqlx.Open("sqlite3", path)
+	conn, err = sqlite.Open(path)
 	require.NoError(t, err)
 	_, err = NewChatSettingsStorage(NewConnGetter(conn)).Get(ctx, 1)
 	require.Error(t, err, "колонки tagger_enabled больше нет")
