@@ -26,7 +26,18 @@ jobs:
       run: go mod download
 
     - name: Build
-      run: GOOS=linux GOARCH=amd64 go build -o ${{ inputs.binary_name }} -ldflags="-X main.AesKeyString=${{ secrets.AES_KEY }} -extldflags \"-static\"" -tags timetzdata cmd/main.go
+      env:
+        GOOS: linux
+        GOARCH: amd64
+        GOAMD64: v1
+        CGO_ENABLED: "0"
+        AES_KEY: ${{ secrets.AES_KEY }}
+      run: go build -o ${{ inputs.binary_name }} -ldflags="-X main.AesKeyString=$AES_KEY" -tags timetzdata cmd/main.go
+
+    - name: Test without CGO
+      env:
+        CGO_ENABLED: "0"
+      run: go test ./...
 
     - name: Test
       run: go test -race -v ./...

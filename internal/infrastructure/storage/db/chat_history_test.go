@@ -8,15 +8,15 @@ import (
 	"time"
 
 	"github.com/jmoiron/sqlx"
-	_ "github.com/mattn/go-sqlite3"
 	"github.com/reijo1337/ToxicBot/internal/features/chathistory"
+	"github.com/reijo1337/ToxicBot/pkg/sqlite"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
 func setupChatHistoryDB(t *testing.T) *sqlx.DB {
 	t.Helper()
-	db, err := sqlx.Open("sqlite3", ":memory:")
+	db, err := sqlite.Open(":memory:")
 	require.NoError(t, err)
 	_, err = db.ExecContext(context.Background(), `create table chat_history (
 		chat_id integer primary key,

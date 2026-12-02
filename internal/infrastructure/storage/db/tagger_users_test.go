@@ -6,10 +6,10 @@ import (
 	"testing"
 
 	"github.com/golang-migrate/migrate/v4"
-	_ "github.com/golang-migrate/migrate/v4/database/sqlite3"
+	_ "github.com/golang-migrate/migrate/v4/database/sqlite"
 	_ "github.com/golang-migrate/migrate/v4/source/file"
-	"github.com/jmoiron/sqlx"
 	"github.com/reijo1337/ToxicBot/internal/domain/chat"
+	"github.com/reijo1337/ToxicBot/pkg/sqlite"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -21,7 +21,7 @@ func migrateFile(t *testing.T, path string) *migrate.Migrate {
 	t.Helper()
 	dir, err := filepath.Abs("../../../../db/migrations")
 	require.NoError(t, err)
-	m, err := migrate.New("file://"+dir, "sqlite3://"+path)
+	m, err := migrate.New("file://"+dir, "sqlite://"+sqlite.DSN(path))
 	require.NoError(t, err)
 	t.Cleanup(func() { _, _ = m.Close() })
 	require.NoError(t, m.Up())
@@ -30,7 +30,7 @@ func migrateFile(t *testing.T, path string) *migrate.Migrate {
 
 func openTaggerStorage(t *testing.T, path string) (*TaggerUsersStorage, func()) {
 	t.Helper()
-	conn, err := sqlx.Open("sqlite3", path)
+	conn, err := sqlite.Open(path)
 	require.NoError(t, err)
 	return NewTaggerUsersStorage(NewConnGetter(conn)), func() { require.NoError(t, conn.Close()) }
 }
@@ -167,7 +167,7 @@ func TestTaggerUsersStorage_DeleteChat(t *testing.T) {
 func TestTaggerUsersStorage_ReturnsWriteErrors(t *testing.T) {
 	t.Parallel()
 
-	conn, err := sqlx.Open("sqlite3", newTaggerDBFile(t))
+	conn, err := sqlite.Open(newTaggerDBFile(t))
 	require.NoError(t, err)
 	s := NewTaggerUsersStorage(NewConnGetter(conn))
 	require.NoError(t, conn.Close())
